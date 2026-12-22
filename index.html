@@ -2,37 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>UK 100k+ Cities Map Quiz</title>
+  <title>UK Cities (100k+)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  
-  <!-- Leaflet.js for interactive map -->
+
+  <!-- Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <!-- Leaflet.js -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
-    * { box-sizing: border-box; }
-    body, html {
-      height: 100%;
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
-      color: #f1f5f9;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+    :root {
+      /* Light Editorial Base */
+      --paper: #f7f6f2;
+      --paper-alt: #efede7;
+      --border: #dddad0;
+      --ink: #162229;
+      --ink-muted: #5c6e78;
+
+      /* Jewel-Toned Blues & Greens */
+      --sapphire: #14496e;       /* Unguessed dot & primary UI accent */
+      --sapphire-dark: #0c314d;
+      --emerald: #0d6e58;        /* Guessed dot, label & progress bar */
+      --emerald-soft: #e0f2ed;
+      --teal: #1b7a8c;           /* Focus ring & hover accents */
+      --missed: #5a6b75;         /* Muted slate-blue for missed on jewel theme */
+      --missed-dot: #3a506b;
     }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header Bar */
     header {
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
-      padding: 10px 14px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       z-index: 1000;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      position: relative;
     }
 
     .brand {
@@ -40,184 +69,288 @@
       align-items: center;
       gap: 10px;
     }
+
     .brand h1 {
-      margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      color: #ffffff;
-    }
-    #score {
-      background: #334155;
-      color: #fbbf24;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-family: monospace;
-      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--sapphire-dark);
     }
 
-    .input-wrap {
-      flex: 1;
-      min-width: 180px;
-      max-width: 400px;
+    .score-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 2px 8px;
+      border-radius: 99px;
     }
+
+    /* Input & Inline End Summary */
+    .center-slot {
+      flex: 1;
+      max-width: 360px;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     #guess-input {
       width: 100%;
-      background: #0f172a;
-      border: 1px solid #475569;
-      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px; /* Prevents iOS Safari auto-zoom */
+      color: var(--ink);
+      background: #ffffff;
+      border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 7px 12px;
-      font-size: 16px; /* Prevents iOS auto-zoom on tap */
+      padding: 6px 12px;
       outline: none;
-    }
-    #guess-input:focus {
-      border-color: #f59e0b;
-      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
 
+    #guess-input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(27, 122, 140, 0.14);
+    }
+
+    #guess-input::placeholder {
+      color: #8c9aa1;
+    }
+
+    #end-summary {
+      display: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sapphire-dark);
+      background: var(--paper-alt);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      width: 100%;
+      text-align: center;
+    }
+
+    #end-summary span {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--emerald);
+    }
+
+    /* Controls */
     .controls {
       display: flex;
       align-items: center;
       gap: 8px;
     }
+
     #timer {
-      font-family: monospace;
+      font-family: 'JetBrains Mono', monospace;
       font-size: 13px;
-      color: #cbd5e1;
-      background: #0f172a;
-      padding: 5px 9px;
-      border-radius: 5px;
-      border: 1px solid #334155;
+      font-weight: 500;
+      color: var(--ink-muted);
+      background: var(--paper-alt);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
     }
+
     button {
-      border: none;
-      color: #ffffff;
+      font-family: inherit;
       font-size: 12px;
       font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 5px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
       cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
     }
-    #give-up-btn { background: #e11d48; }
-    #give-up-btn:hover { background: #f43f5e; }
-    #reset-btn { background: #059669; }
-    #reset-btn:hover { background: #10b981; }
-    .hidden { display: none !important; }
 
-    .main {
+    button:active { transform: scale(0.98); }
+
+    #give-up-btn {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--sapphire-dark);
+    }
+
+    #give-up-btn:hover {
+      background: var(--paper-alt);
+      border-color: #c2beb2;
+    }
+
+    #reset-btn {
+      display: none;
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    #reset-btn:hover {
+      background: #095645;
+    }
+
+    /* Subtle Progress Bar directly under header */
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: var(--border);
+      position: relative;
+      z-index: 999;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--sapphire), var(--teal), var(--emerald));
+      transition: width 0.25s ease-out;
+    }
+
+    /* Main Workspace */
+    .workspace {
       flex: 1;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       overflow: hidden;
       position: relative;
     }
-    @media (min-width: 768px) {
-      .main { flex-direction: row; }
-    }
 
-    .map-container {
+    #map-wrap {
       flex: 1;
       position: relative;
       height: 100%;
     }
+
     #map {
       height: 100%;
       width: 100%;
-      background: #d0d7de;
+      background: #d9e6ee;
     }
 
-    #end-banner {
-      position: absolute;
-      bottom: 14px;
-      left: 14px;
-      z-index: 1000;
-      background: rgba(30, 41, 59, 0.95);
-      border: 1px solid #475569;
-      color: #ffffff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-      font-size: 13px;
-      max-width: 280px;
+    /* Cartographic Haloed Labels (No Boxes!) */
+    .leaflet-tooltip.city-label {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow:
+        -1.5px -1.5px 0 rgba(255,255,255,0.95),
+         1.5px -1.5px 0 rgba(255,255,255,0.95),
+        -1.5px  1.5px 0 rgba(255,255,255,0.95),
+         1.5px  1.5px 0 rgba(255,255,255,0.95),
+         0px    0px   4px rgba(255,255,255,0.95);
     }
-    #end-banner p { margin: 0; }
-    #end-banner .title { font-weight: 700; color: #fbbf24; }
-    #end-banner .sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
 
+    .leaflet-tooltip.city-label::before {
+      display: none;
+    }
+
+    .city-label.guessed {
+      color: var(--emerald);
+    }
+
+    .city-label.missed {
+      color: var(--sapphire-dark);
+      font-weight: 600;
+      font-style: italic;
+    }
+
+    /* Sidebar Table */
     aside {
-      width: 100%;
-      max-height: 170px;
-      background: #1e293b;
-      border-top: 1px solid #334155;
+      width: 240px;
+      background: var(--paper);
+      border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-    }
-    @media (min-width: 768px) {
-      aside {
-        width: 245px;
-        max-height: none;
-        border-top: none;
-        border-left: 1px solid #334155;
-      }
+      height: 100%;
     }
 
-    .aside-head {
+    .sidebar-head {
       padding: 8px 12px;
-      border-bottom: 1px solid #334155;
-      font-size: 11px;
-      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #94a3b8;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
       display: flex;
       justify-content: space-between;
+      background: var(--paper-alt);
     }
 
     #city-list {
       overflow-y: auto;
       flex: 1;
-      font-size: 12px;
+      -webkit-overflow-scrolling: touch;
     }
+
     .city-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 12px;
-      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      padding: 5px 12px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(221, 218, 208, 0.55);
       cursor: pointer;
+      transition: background 0.12s;
     }
-    .city-row:hover { background: rgba(51, 65, 85, 0.5); }
-    .city-pop { font-family: monospace; color: #94a3b8; width: 54px; }
-    .city-name { flex: 1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #64748b; }
-    .city-name.found { color: #34d399; font-weight: 600; }
-    .city-name.missed { color: #fb7185; font-weight: 600; }
 
-    /* Custom permanent label styling */
-    .city-label {
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #cbd5e1;
-      border-radius: 4px;
-      padding: 1px 5px;
+    .city-row:hover {
+      background: var(--paper-alt);
+    }
+
+    .city-pop {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
-      font-weight: 600;
-      color: #0f172a;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+      color: var(--ink-muted);
+      width: 54px;
+      flex-shrink: 0;
+    }
+
+    .city-name {
+      flex: 1;
+      text-align: right;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #b4b0a5;
     }
-    .city-label.guessed {
-      background: #dcfce7;
-      border-color: #16a34a;
-      color: #14532d;
+
+    .city-name.guessed {
+      color: var(--ink);
+      font-weight: 600;
     }
-    .city-label.missed {
-      background: #fee2e2;
-      border-color: #dc2626;
-      color: #7f1d1d;
+
+    .city-name.missed {
+      color: var(--missed);
+      font-style: italic;
     }
-    .leaflet-tooltip-left::before, .leaflet-tooltip-right::before,
-    .leaflet-tooltip-top::before, .leaflet-tooltip-bottom::before {
-      display: none;
+
+    /* Mobile Layout */
+    @media (max-width: 720px) {
+      header {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+      .center-slot {
+        order: 3;
+        max-width: 100%;
+        width: 100%;
+      }
+      .workspace {
+        flex-direction: column;
+      }
+      aside {
+        width: 100%;
+        height: 180px;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
     }
   </style>
 </head>
@@ -226,10 +359,10 @@
   <header>
     <div class="brand">
       <h1>UK Cities (100k+)</h1>
-      <span id="score">0 / 79</span>
+      <span id="score" class="score-badge">0 / 79</span>
     </div>
 
-    <div class="input-wrap">
+    <div class="center-slot">
       <input
         id="guess-input"
         type="text"
@@ -239,26 +372,27 @@
         autocorrect="off"
         spellcheck="false"
       />
+      <div id="end-summary"></div>
     </div>
 
     <div class="controls">
       <span id="timer">12:00</span>
       <button id="give-up-btn">Give Up</button>
-      <button id="reset-btn" class="hidden">Play Again</button>
+      <button id="reset-btn">Play Again</button>
     </div>
   </header>
 
-  <div class="main">
-    <div class="map-container">
+  <div class="progress-track">
+    <div id="progress-fill"></div>
+  </div>
+
+  <div class="workspace">
+    <div id="map-wrap">
       <div id="map"></div>
-      <div id="end-banner" class="hidden">
-        <p class="title">Quiz Finished!</p>
-        <p class="sub">All labels are now visible on the map. Zoom in to inspect clusters.</p>
-      </div>
     </div>
 
     <aside>
-      <div class="aside-head">
+      <div class="sidebar-head">
         <span>Pop / City</span>
         <span>Tap to zoom</span>
       </div>
@@ -268,37 +402,37 @@
 
   <script>
     const CITIES = [
-      { name: "London", pop: "10.6 m", r: 16, lat: 51.5074, lng: -0.1278, alts: ["greater london"] },
-      { name: "Manchester", pop: "2.68 m", r: 12, lat: 53.4808, lng: -2.2426 },
-      { name: "Birmingham", pop: "2.57 m", r: 12, lat: 52.4862, lng: -1.8904 },
+      { name: "London", pop: "10.6 m", r: 15, lat: 51.5074, lng: -0.1278, alts: ["greater london"] },
+      { name: "Manchester", pop: "2.68 m", r: 11, lat: 53.4808, lng: -2.2426 },
+      { name: "Birmingham", pop: "2.57 m", r: 11, lat: 52.4862, lng: -1.8904 },
       { name: "Leeds", pop: "1.86 m", r: 10, lat: 53.8008, lng: -1.5491 },
-      { name: "Glasgow", pop: "999 k", r: 9, lat: 55.8642, lng: -4.2518 },
+      { name: "Glasgow", pop: "999 k", r: 8, lat: 55.8642, lng: -4.2518 },
       { name: "Southampton", pop: "900 k", r: 8, lat: 50.9097, lng: -1.4044 },
       { name: "Liverpool", pop: "898 k", r: 8, lat: 53.4084, lng: -2.9916 },
-      { name: "Newcastle upon Tyne", pop: "801 k", r: 8, lat: 54.9783, lng: -1.6178, alts: ["newcastle"] },
-      { name: "Nottingham", pop: "773 k", r: 8, lat: 52.9548, lng: -1.1581 },
-      { name: "Sheffield", pop: "719 k", r: 8, lat: 53.3811, lng: -1.4701 },
+      { name: "Newcastle upon Tyne", pop: "801 k", r: 7, lat: 54.9783, lng: -1.6178, alts: ["newcastle"] },
+      { name: "Nottingham", pop: "773 k", r: 7, lat: 52.9548, lng: -1.1581 },
+      { name: "Sheffield", pop: "719 k", r: 7, lat: 53.3811, lng: -1.4701 },
       { name: "Bristol", pop: "668 k", r: 7, lat: 51.4545, lng: -2.5879 },
       { name: "Belfast", pop: "613 k", r: 7, lat: 54.5973, lng: -5.9301 },
-      { name: "Leicester", pop: "543 k", r: 7, lat: 52.6369, lng: -1.1398 },
-      { name: "Edinburgh", pop: "522 k", r: 7, lat: 55.9533, lng: -3.1883 },
-      { name: "Brighton and Hove", pop: "501 k", r: 7, lat: 50.8225, lng: -0.1372, alts: ["brighton", "hove"] },
-      { name: "Bournemouth", pop: "486 k", r: 7, lat: 50.7192, lng: -1.8808 },
-      { name: "Cardiff", pop: "467 k", r: 7, lat: 51.4816, lng: -3.1791 },
+      { name: "Leicester", pop: "543 k", r: 6, lat: 52.6369, lng: -1.1398 },
+      { name: "Edinburgh", pop: "522 k", r: 6, lat: 55.9533, lng: -3.1883 },
+      { name: "Brighton and Hove", pop: "501 k", r: 6, lat: 50.8225, lng: -0.1372, alts: ["brighton", "hove"] },
+      { name: "Bournemouth", pop: "486 k", r: 6, lat: 50.7192, lng: -1.8808 },
+      { name: "Cardiff", pop: "467 k", r: 6, lat: 51.4816, lng: -3.1791 },
       { name: "Coventry", pop: "409 k", r: 6, lat: 52.4068, lng: -1.5197 },
       { name: "Stoke-on-Trent", pop: "384 k", r: 6, lat: 53.0027, lng: -2.1794, alts: ["stoke"] },
       { name: "Middlesbrough", pop: "384 k", r: 6, lat: 54.5742, lng: -1.2350 },
-      { name: "Sunderland", pop: "338 k", r: 6, lat: 54.9069, lng: -1.3838 },
-      { name: "Reading", pop: "337 k", r: 6, lat: 51.4543, lng: -0.9781 },
-      { name: "Birkenhead", pop: "329 k", r: 6, lat: 53.3934, lng: -3.0148 },
-      { name: "Preston", pop: "323 k", r: 6, lat: 53.7632, lng: -2.7031 },
-      { name: "Kingston upon Hull", pop: "318 k", r: 6, lat: 53.7457, lng: -0.3367, alts: ["hull"] },
-      { name: "Newport", pop: "317 k", r: 6, lat: 51.5842, lng: -2.9977 },
-      { name: "Southend-on-Sea", pop: "309 k", r: 6, lat: 51.5459, lng: 0.7077, alts: ["southend"] },
-      { name: "Swansea", pop: "308 k", r: 6, lat: 51.6214, lng: -3.9436 },
-      { name: "Derby", pop: "280 k", r: 6, lat: 52.9225, lng: -1.4746 },
-      { name: "Luton", pop: "274 k", r: 6, lat: 51.8787, lng: -0.4200 },
-      { name: "Plymouth", pop: "267 k", r: 6, lat: 50.3755, lng: -4.1427 },
+      { name: "Sunderland", pop: "338 k", r: 5, lat: 54.9069, lng: -1.3838 },
+      { name: "Reading", pop: "337 k", r: 5, lat: 51.4543, lng: -0.9781 },
+      { name: "Birkenhead", pop: "329 k", r: 5, lat: 53.3934, lng: -3.0148 },
+      { name: "Preston", pop: "323 k", r: 5, lat: 53.7632, lng: -2.7031 },
+      { name: "Kingston upon Hull", pop: "318 k", r: 5, lat: 53.7457, lng: -0.3367, alts: ["hull"] },
+      { name: "Newport", pop: "317 k", r: 5, lat: 51.5842, lng: -2.9977 },
+      { name: "Southend-on-Sea", pop: "309 k", r: 5, lat: 51.5459, lng: 0.7077, alts: ["southend"] },
+      { name: "Swansea", pop: "308 k", r: 5, lat: 51.6214, lng: -3.9436 },
+      { name: "Derby", pop: "280 k", r: 5, lat: 52.9225, lng: -1.4746 },
+      { name: "Luton", pop: "274 k", r: 5, lat: 51.8787, lng: -0.4200 },
+      { name: "Plymouth", pop: "267 k", r: 5, lat: 50.3755, lng: -4.1427 },
       { name: "Farnborough", pop: "258 k", r: 5, lat: 51.2943, lng: -0.7556 },
       { name: "Gillingham", pop: "255 k", r: 5, lat: 51.3886, lng: 0.5486 },
       { name: "Milton Keynes", pop: "245 k", r: 5, lat: 52.0406, lng: -0.7594 },
@@ -355,16 +489,16 @@
     let timeLeft = 12 * 60;
     let timerInterval;
 
-    // preferCanvas: true makes mobile pinch-zoom and panning much smoother
+    // Initialize Leaflet with Canvas rendering for smoother mobile performance
     const map = L.map('map', {
-      center: [54.3, -2.8],
+      center: [54.2, -2.6],
       zoom: 6,
       minZoom: 5,
       maxZoom: 12,
       preferCanvas: true
     });
 
-    // Esri Light Gray Canvas (No API key required, no city labels)
+    // Label-free Esri Light Gray Canvas
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
       maxZoom: 16
@@ -374,27 +508,33 @@
       return str.toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
-    function buildListOnce() {
+    // Build sidebar DOM once (no full rebuilds on every guess)
+    function buildSidebar() {
       const list = document.getElementById('city-list');
       list.innerHTML = '';
       CITIES.forEach((city, idx) => {
         const row = document.createElement('div');
         row.className = 'city-row';
-        row.onclick = () => map.flyTo([city.lat, city.lng], 9);
-
-        const popSpan = document.createElement('span');
-        popSpan.className = 'city-pop';
-        popSpan.textContent = city.pop;
-
-        const nameSpan = document.createElement('span');
-        nameSpan.id = `name-${idx}`;
-        nameSpan.className = 'city-name';
-        nameSpan.textContent = '—';
-
-        row.appendChild(popSpan);
-        row.appendChild(nameSpan);
+        row.onclick = () => map.flyTo([city.lat, city.lng], 9, { duration: 0.6 });
+        row.innerHTML = `
+          <span class="city-pop">${city.pop}</span>
+          <span id="name-${idx}" class="city-name">—</span>
+        `;
         list.appendChild(row);
       });
+    }
+
+    function updateRow(idx, state) {
+      const el = document.getElementById(`name-${idx}`);
+      if (!el) return;
+      el.textContent = state === 'hidden' ? '—' : CITIES[idx].name;
+      el.className = 'city-name' + (state !== 'hidden' ? ` ${state}` : '');
+    }
+
+    function updateScoreUI() {
+      const pct = Math.round((guessed.size / CITIES.length) * 100);
+      document.getElementById('score').textContent = `${guessed.size} / ${CITIES.length}`;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
     }
 
     function initGame() {
@@ -404,34 +544,32 @@
       isGameOver = false;
       timeLeft = 12 * 60;
 
-      document.getElementById('score').textContent = `0 / ${CITIES.length}`;
-      document.getElementById('guess-input').value = '';
-      document.getElementById('guess-input').disabled = false;
-      document.getElementById('give-up-btn').classList.remove('hidden');
-      document.getElementById('reset-btn').classList.add('hidden');
-      document.getElementById('end-banner').classList.add('hidden');
+      const input = document.getElementById('guess-input');
+      input.value = '';
+      input.style.display = 'block';
+      document.getElementById('end-summary').style.display = 'none';
+      document.getElementById('give-up-btn').style.display = 'inline-block';
+      document.getElementById('reset-btn').style.display = 'none';
+
+      updateScoreUI();
+      if (!document.getElementById('name-0')) buildSidebar();
+      CITIES.forEach((_, idx) => updateRow(idx, 'hidden'));
 
       CITIES.forEach((city, idx) => {
         const circle = L.circleMarker([city.lat, city.lng], {
           radius: city.r,
-          fillColor: '#f59e0b',
-          color: '#78350f',
+          fillColor: '#14496e',
+          color: '#0c314d',
           weight: 1.5,
           opacity: 1,
-          fillOpacity: 0.85
+          fillOpacity: 0.82
         }).addTo(map);
 
         markers.push({ city, circle, idx });
-
-        const el = document.getElementById(`name-${idx}`);
-        if (el) {
-          el.textContent = '—';
-          el.className = 'city-name';
-        }
       });
 
       startTimer();
-      document.getElementById('guess-input').focus();
+      input.focus();
     }
 
     function checkGuess(val) {
@@ -447,55 +585,50 @@
           guessed.add(idx);
           matched = true;
 
-          // Update only the single matching row (no full list rebuild)
-          const el = document.getElementById(`name-${idx}`);
-          if (el) {
-            el.textContent = city.name;
-            el.className = 'city-name found';
-          }
-
           const m = markers[idx];
-          m.circle.setStyle({ fillColor: '#10b981', color: '#065f46' });
+          m.circle.setStyle({ fillColor: '#0d6e58', color: '#074537', fillOpacity: 0.9 });
           m.circle.bindTooltip(city.name, {
             permanent: true,
-            direction: 'top',
-            offset: [0, -city.r],
+            direction: 'right',
+            offset: [city.r + 3, 0],
             className: 'city-label guessed'
           }).openTooltip();
+
+          updateRow(idx, 'guessed');
         }
       });
 
       if (matched) {
         document.getElementById('guess-input').value = '';
-        document.getElementById('score').textContent = `${guessed.size} / ${CITIES.length}`;
-        if (guessed.size === CITIES.length) {
-          endGame();
-        }
+        updateScoreUI();
+        if (guessed.size === CITIES.length) endGame();
       }
     }
 
     function endGame() {
       isGameOver = true;
       clearInterval(timerInterval);
-      document.getElementById('guess-input').disabled = true;
-      document.getElementById('give-up-btn').classList.add('hidden');
-      document.getElementById('reset-btn').classList.remove('hidden');
-      document.getElementById('end-banner').classList.remove('hidden');
+
+      const pct = Math.round((guessed.size / CITIES.length) * 100);
+      document.getElementById('guess-input').style.display = 'none';
+      const summary = document.getElementById('end-summary');
+      summary.innerHTML = `<span>${guessed.size} / ${CITIES.length}</span> found &middot; ${pct}%`;
+      summary.style.display = 'block';
+
+      document.getElementById('give-up-btn').style.display = 'none';
+      document.getElementById('reset-btn').style.display = 'inline-block';
 
       markers.forEach(m => {
         if (!guessed.has(m.idx)) {
-          const el = document.getElementById(`name-${m.idx}`);
-          if (el) {
-            el.textContent = m.city.name;
-            el.className = 'city-name missed';
-          }
-          m.circle.setStyle({ fillColor: '#ef4444', color: '#7f1d1d' });
+          m.circle.setStyle({ fillColor: '#3a506b', color: '#1c2541', fillOpacity: 0.65 });
           m.circle.bindTooltip(m.city.name, {
             permanent: true,
             direction: 'right',
-            offset: [m.city.r + 2, 0],
+            offset: [m.city.r + 3, 0],
             className: 'city-label missed'
           }).openTooltip();
+
+          updateRow(m.idx, 'missed');
         }
       });
     }
@@ -516,7 +649,6 @@
     document.getElementById('give-up-btn').addEventListener('click', endGame);
     document.getElementById('reset-btn').addEventListener('click', initGame);
 
-    buildListOnce();
     initGame();
   </script>
 </body>
