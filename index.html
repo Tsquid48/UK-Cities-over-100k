@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>UK 100k+ Cities Map Quiz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  
+  <!-- Leaflet.js for interactive map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body, html {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 1000;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    #score {
+      background: #334155;
+      color: #fbbf24;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-family: monospace;
+      font-weight: 700;
+    }
+
+    .input-wrap {
+      flex: 1;
+      min-width: 180px;
+      max-width: 400px;
+    }
+    #guess-input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #ffffff;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 16px; /* Prevents iOS auto-zoom on tap */
+      outline: none;
+    }
+    #guess-input:focus {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #timer {
+      font-family: monospace;
+      font-size: 13px;
+      color: #cbd5e1;
+      background: #0f172a;
+      padding: 5px 9px;
+      border-radius: 5px;
+      border: 1px solid #334155;
+    }
+    button {
+      border: none;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #give-up-btn { background: #e11d48; }
+    #give-up-btn:hover { background: #f43f5e; }
+    #reset-btn { background: #059669; }
+    #reset-btn:hover { background: #10b981; }
+    .hidden { display: none !important; }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    @media (min-width: 768px) {
+      .main { flex-direction: row; }
+    }
+
+    .map-container {
+      flex: 1;
+      position: relative;
+      height: 100%;
+    }
+    #map {
+      height: 100%;
+      width: 100%;
+      background: #d0d7de;
+    }
+
+    #end-banner {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 1000;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid #475569;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      font-size: 13px;
+      max-width: 280px;
+    }
+    #end-banner p { margin: 0; }
+    #end-banner .title { font-weight: 700; color: #fbbf24; }
+    #end-banner .sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+
+    aside {
+      width: 100%;
+      max-height: 170px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 768px) {
+      aside {
+        width: 245px;
+        max-height: none;
+        border-top: none;
+        border-left: 1px solid #334155;
+      }
+    }
+
+    .aside-head {
+      padding: 8px 12px;
+      border-bottom: 1px solid #334155;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #city-list {
+      overflow-y: auto;
+      flex: 1;
+      font-size: 12px;
+    }
+    .city-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      cursor: pointer;
+    }
+    .city-row:hover { background: rgba(51, 65, 85, 0.5); }
+    .city-pop { font-family: monospace; color: #94a3b8; width: 54px; }
+    .city-name { flex: 1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #64748b; }
+    .city-name.found { color: #34d399; font-weight: 600; }
+    .city-name.missed { color: #fb7185; font-weight: 600; }
+
+    /* Custom permanent label styling */
+    .city-label {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+      white-space: nowrap;
+    }
+    .city-label.guessed {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+    .city-label.missed {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+    .leaflet-tooltip-left::before, .leaflet-tooltip-right::before,
+    .leaflet-tooltip-top::before, .leaflet-tooltip-bottom::before {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>UK Cities (100k+)</h1>
+      <span id="score">0 / 79</span>
+    </div>
+
+    <div class="input-wrap">
+      <input
+        id="guess-input"
+        type="text"
+        placeholder="Type a city name..."
+        autocomplete="off"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <div class="controls">
+      <span id="timer">12:00</span>
+      <button id="give-up-btn">Give Up</button>
+      <button id="reset-btn" class="hidden">Play Again</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="map-container">
+      <div id="map"></div>
+      <div id="end-banner" class="hidden">
+        <p class="title">Quiz Finished!</p>
+        <p class="sub">All labels are now visible on the map. Zoom in to inspect clusters.</p>
+      </div>
+    </div>
+
+    <aside>
+      <div class="aside-head">
+        <span>Pop / City</span>
+        <span>Tap to zoom</span>
+      </div>
+      <div id="city-list"></div>
+    </aside>
+  </div>
+
+  <script>
+    const CITIES = [
+      { name: "London", pop: "10.6 m", r: 16, lat: 51.5074, lng: -0.1278, alts: ["greater london"] },
+      { name: "Manchester", pop: "2.68 m", r: 12, lat: 53.4808, lng: -2.2426 },
+      { name: "Birmingham", pop: "2.57 m", r: 12, lat: 52.4862, lng: -1.8904 },
+      { name: "Leeds", pop: "1.86 m", r: 10, lat: 53.8008, lng: -1.5491 },
+      { name: "Glasgow", pop: "999 k", r: 9, lat: 55.8642, lng: -4.2518 },
+      { name: "Southampton", pop: "900 k", r: 8, lat: 50.9097, lng: -1.4044 },
+      { name: "Liverpool", pop: "898 k", r: 8, lat: 53.4084, lng: -2.9916 },
+      { name: "Newcastle upon Tyne", pop: "801 k", r: 8, lat: 54.9783, lng: -1.6178, alts: ["newcastle"] },
+      { name: "Nottingham", pop: "773 k", r: 8, lat: 52.9548, lng: -1.1581 },
+      { name: "Sheffield", pop: "719 k", r: 8, lat: 53.3811, lng: -1.4701 },
+      { name: "Bristol", pop: "668 k", r: 7, lat: 51.4545, lng: -2.5879 },
+      { name: "Belfast", pop: "613 k", r: 7, lat: 54.5973, lng: -5.9301 },
+      { name: "Leicester", pop: "543 k", r: 7, lat: 52.6369, lng: -1.1398 },
+      { name: "Edinburgh", pop: "522 k", r: 7, lat: 55.9533, lng: -3.1883 },
+      { name: "Brighton and Hove", pop: "501 k", r: 7, lat: 50.8225, lng: -0.1372, alts: ["brighton", "hove"] },
+      { name: "Bournemouth", pop: "486 k", r: 7, lat: 50.7192, lng: -1.8808 },
+      { name: "Cardiff", pop: "467 k", r: 7, lat: 51.4816, lng: -3.1791 },
+      { name: "Coventry", pop: "409 k", r: 6, lat: 52.4068, lng: -1.5197 },
+      { name: "Stoke-on-Trent", pop: "384 k", r: 6, lat: 53.0027, lng: -2.1794, alts: ["stoke"] },
+      { name: "Middlesbrough", pop: "384 k", r: 6, lat: 54.5742, lng: -1.2350 },
+      { name: "Sunderland", pop: "338 k", r: 6, lat: 54.9069, lng: -1.3838 },
+      { name: "Reading", pop: "337 k", r: 6, lat: 51.4543, lng: -0.9781 },
+      { name: "Birkenhead", pop: "329 k", r: 6, lat: 53.3934, lng: -3.0148 },
+      { name: "Preston", pop: "323 k", r: 6, lat: 53.7632, lng: -2.7031 },
+      { name: "Kingston upon Hull", pop: "318 k", r: 6, lat: 53.7457, lng: -0.3367, alts: ["hull"] },
+      { name: "Newport", pop: "317 k", r: 6, lat: 51.5842, lng: -2.9977 },
+      { name: "Southend-on-Sea", pop: "309 k", r: 6, lat: 51.5459, lng: 0.7077, alts: ["southend"] },
+      { name: "Swansea", pop: "308 k", r: 6, lat: 51.6214, lng: -3.9436 },
+      { name: "Derby", pop: "280 k", r: 6, lat: 52.9225, lng: -1.4746 },
+      { name: "Luton", pop: "274 k", r: 6, lat: 51.8787, lng: -0.4200 },
+      { name: "Plymouth", pop: "267 k", r: 6, lat: 50.3755, lng: -4.1427 },
+      { name: "Farnborough", pop: "258 k", r: 5, lat: 51.2943, lng: -0.7556 },
+      { name: "Gillingham", pop: "255 k", r: 5, lat: 51.3886, lng: 0.5486 },
+      { name: "Milton Keynes", pop: "245 k", r: 5, lat: 52.0406, lng: -0.7594 },
+      { name: "Blackpool", pop: "240 k", r: 5, lat: 53.8175, lng: -3.0357 },
+      { name: "Barnsley", pop: "237 k", r: 5, lat: 53.5526, lng: -1.4797 },
+      { name: "Northampton", pop: "231 k", r: 5, lat: 52.2405, lng: -0.9027 },
+      { name: "Norwich", pop: "228 k", r: 5, lat: 52.6309, lng: 1.2974 },
+      { name: "Aberdeen", pop: "211 k", r: 5, lat: 57.1497, lng: -2.0943 },
+      { name: "Swindon", pop: "196 k", r: 5, lat: 51.5558, lng: -1.7797 },
+      { name: "Crawley", pop: "192 k", r: 5, lat: 51.1091, lng: -0.1872 },
+      { name: "Ipswich", pop: "184 k", r: 5, lat: 52.0567, lng: 1.1482 },
+      { name: "Mansfield", pop: "181 k", r: 5, lat: 53.1397, lng: -1.1971 },
+      { name: "Wigan", pop: "180 k", r: 5, lat: 53.5450, lng: -2.6325 },
+      { name: "Peterborough", pop: "179 k", r: 5, lat: 52.5695, lng: -0.2405 },
+      { name: "Oxford", pop: "175 k", r: 5, lat: 51.7520, lng: -1.2577 },
+      { name: "Slough", pop: "173 k", r: 5, lat: 51.5105, lng: -0.5950 },
+      { name: "Warrington", pop: "172 k", r: 5, lat: 53.3900, lng: -2.5970 },
+      { name: "York", pop: "164 k", r: 5, lat: 53.9591, lng: -1.0815 },
+      { name: "Doncaster", pop: "164 k", r: 5, lat: 53.5228, lng: -1.1285 },
+      { name: "Cambridge", pop: "163 k", r: 5, lat: 52.2053, lng: 0.1218 },
+      { name: "Gloucester", pop: "162 k", r: 5, lat: 51.8642, lng: -2.2382 },
+      { name: "Dundee", pop: "159 k", r: 5, lat: 56.4620, lng: -2.9707 },
+      { name: "Telford", pop: "156 k", r: 5, lat: 52.6784, lng: -2.4453 },
+      { name: "Basildon", pop: "156 k", r: 5, lat: 51.5761, lng: 0.4887 },
+      { name: "Burnley", pop: "153 k", r: 5, lat: 53.7893, lng: -2.2405 },
+      { name: "Blackburn", pop: "148 k", r: 5, lat: 53.7486, lng: -2.4877 },
+      { name: "Colchester", pop: "139 k", r: 5, lat: 51.8892, lng: 0.9042 },
+      { name: "Hastings", pop: "138 k", r: 5, lat: 50.8543, lng: 0.5735 },
+      { name: "High Wycombe", pop: "137 k", r: 5, lat: 51.6287, lng: -0.7482 },
+      { name: "Grimsby", pop: "134 k", r: 5, lat: 53.5675, lng: -0.0808 },
+      { name: "Margate", pop: "132 k", r: 5, lat: 51.3813, lng: 1.3862 },
+      { name: "Burton-on-Trent", pop: "131 k", r: 5, lat: 52.8019, lng: -1.6416, alts: ["burton upon trent", "burton"] },
+      { name: "Exeter", pop: "129 k", r: 5, lat: 50.7184, lng: -3.5339 },
+      { name: "Accrington", pop: "128 k", r: 5, lat: 53.7534, lng: -2.3638 },
+      { name: "Motherwell", pop: "125 k", r: 5, lat: 55.7889, lng: -3.9915 },
+      { name: "Eastbourne", pop: "125 k", r: 5, lat: 50.7680, lng: 0.2905 },
+      { name: "Lincoln", pop: "123 k", r: 5, lat: 53.2307, lng: -0.5406 },
+      { name: "Paignton", pop: "120 k", r: 5, lat: 50.4353, lng: -3.5625 },
+      { name: "Maidstone", pop: "119 k", r: 5, lat: 51.2704, lng: 0.5227 },
+      { name: "Chelmsford", pop: "119 k", r: 5, lat: 51.7356, lng: 0.4685 },
+      { name: "Cheltenham", pop: "118 k", r: 5, lat: 51.8994, lng: -2.0783 },
+      { name: "Basingstoke", pop: "114 k", r: 5, lat: 51.2665, lng: -1.0873 },
+      { name: "Chesterfield", pop: "114 k", r: 5, lat: 53.2350, lng: -1.4216 },
+      { name: "Bedford", pop: "114 k", r: 5, lat: 52.1364, lng: -0.4607 },
+      { name: "Worcester", pop: "105 k", r: 5, lat: 52.1936, lng: -2.2216 },
+      { name: "Bath", pop: "103 k", r: 5, lat: 51.3758, lng: -2.3599 },
+      { name: "Falkirk", pop: "103 k", r: 5, lat: 56.0019, lng: -3.7839 },
+      { name: "Lancaster", pop: "102 k", r: 5, lat: 54.0466, lng: -2.8007 }
+    ];
+
+    let guessed = new Set();
+    let markers = [];
+    let isGameOver = false;
+    let timeLeft = 12 * 60;
+    let timerInterval;
+
+    // preferCanvas: true makes mobile pinch-zoom and panning much smoother
+    const map = L.map('map', {
+      center: [54.3, -2.8],
+      zoom: 6,
+      minZoom: 5,
+      maxZoom: 12,
+      preferCanvas: true
+    });
+
+    // Esri Light Gray Canvas (No API key required, no city labels)
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+      maxZoom: 16
+    }).addTo(map);
+
+    function normalize(str) {
+      return str.toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function buildListOnce() {
+      const list = document.getElementById('city-list');
+      list.innerHTML = '';
+      CITIES.forEach((city, idx) => {
+        const row = document.createElement('div');
+        row.className = 'city-row';
+        row.onclick = () => map.flyTo([city.lat, city.lng], 9);
+
+        const popSpan = document.createElement('span');
+        popSpan.className = 'city-pop';
+        popSpan.textContent = city.pop;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.id = `name-${idx}`;
+        nameSpan.className = 'city-name';
+        nameSpan.textContent = '—';
+
+        row.appendChild(popSpan);
+        row.appendChild(nameSpan);
+        list.appendChild(row);
+      });
+    }
+
+    function initGame() {
+      markers.forEach(m => map.removeLayer(m.circle));
+      markers = [];
+      guessed.clear();
+      isGameOver = false;
+      timeLeft = 12 * 60;
+
+      document.getElementById('score').textContent = `0 / ${CITIES.length}`;
+      document.getElementById('guess-input').value = '';
+      document.getElementById('guess-input').disabled = false;
+      document.getElementById('give-up-btn').classList.remove('hidden');
+      document.getElementById('reset-btn').classList.add('hidden');
+      document.getElementById('end-banner').classList.add('hidden');
+
+      CITIES.forEach((city, idx) => {
+        const circle = L.circleMarker([city.lat, city.lng], {
+          radius: city.r,
+          fillColor: '#f59e0b',
+          color: '#78350f',
+          weight: 1.5,
+          opacity: 1,
+          fillOpacity: 0.85
+        }).addTo(map);
+
+        markers.push({ city, circle, idx });
+
+        const el = document.getElementById(`name-${idx}`);
+        if (el) {
+          el.textContent = '—';
+          el.className = 'city-name';
+        }
+      });
+
+      startTimer();
+      document.getElementById('guess-input').focus();
+    }
+
+    function checkGuess(val) {
+      if (isGameOver) return;
+      const norm = normalize(val);
+      if (!norm) return;
+
+      let matched = false;
+      CITIES.forEach((city, idx) => {
+        if (guessed.has(idx)) return;
+        const targets = [city.name, ...(city.alts || [])].map(normalize);
+        if (targets.includes(norm)) {
+          guessed.add(idx);
+          matched = true;
+
+          // Update only the single matching row (no full list rebuild)
+          const el = document.getElementById(`name-${idx}`);
+          if (el) {
+            el.textContent = city.name;
+            el.className = 'city-name found';
+          }
+
+          const m = markers[idx];
+          m.circle.setStyle({ fillColor: '#10b981', color: '#065f46' });
+          m.circle.bindTooltip(city.name, {
+            permanent: true,
+            direction: 'top',
+            offset: [0, -city.r],
+            className: 'city-label guessed'
+          }).openTooltip();
+        }
+      });
+
+      if (matched) {
+        document.getElementById('guess-input').value = '';
+        document.getElementById('score').textContent = `${guessed.size} / ${CITIES.length}`;
+        if (guessed.size === CITIES.length) {
+          endGame();
+        }
+      }
+    }
+
+    function endGame() {
+      isGameOver = true;
+      clearInterval(timerInterval);
+      document.getElementById('guess-input').disabled = true;
+      document.getElementById('give-up-btn').classList.add('hidden');
+      document.getElementById('reset-btn').classList.remove('hidden');
+      document.getElementById('end-banner').classList.remove('hidden');
+
+      markers.forEach(m => {
+        if (!guessed.has(m.idx)) {
+          const el = document.getElementById(`name-${m.idx}`);
+          if (el) {
+            el.textContent = m.city.name;
+            el.className = 'city-name missed';
+          }
+          m.circle.setStyle({ fillColor: '#ef4444', color: '#7f1d1d' });
+          m.circle.bindTooltip(m.city.name, {
+            permanent: true,
+            direction: 'right',
+            offset: [m.city.r + 2, 0],
+            className: 'city-label missed'
+          }).openTooltip();
+        }
+      });
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      const timerEl = document.getElementById('timer');
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        const mins = Math.floor(timeLeft / 60);
+        const secs = timeLeft % 60;
+        timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    document.getElementById('guess-input').addEventListener('input', (e) => checkGuess(e.target.value));
+    document.getElementById('give-up-btn').addEventListener('click', endGame);
+    document.getElementById('reset-btn').addEventListener('click', initGame);
+
+    buildListOnce();
+    initGame();
+  </script>
+</body>
+</html>
